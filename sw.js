@@ -1,4 +1,4 @@
-var CACHE = "budget-xpf-v2";
+var CACHE = "budget-xpf-v3";
 var FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", function (e) {

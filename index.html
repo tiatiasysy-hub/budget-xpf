@@ -53,6 +53,14 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 small.hint{display:block;margin:0}
 .mini{margin-top:8px;padding:8px 12px;border:1px solid var(--in);border-radius:10px;background:transparent;color:var(--in);font:inherit;font-weight:600;cursor:pointer}
 .rest .row{font-weight:800}
+.chk{display:flex;align-items:center;gap:10px;margin:14px 0 0;color:var(--ink);font-size:.95rem}
+.chk input{width:20px;height:20px;padding:0;margin:0;accent-color:var(--in)}
+.fx{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.fx>div{flex:1;min-width:0}
+.fx b{display:block;font-weight:600}
+.fx small{color:var(--muted)}
+.fx span{font-weight:800;font-variant-numeric:tabular-nums}
+.fx .mini{margin:0}
 ul{list-style:none;margin:0;padding:0}
 li{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
 li>div{flex:1;min-width:0}
@@ -99,6 +107,7 @@ li>span{font-weight:800;font-variant-numeric:tabular-nums}
     <input id="note" maxlength="60" placeholder="Ex. Courses au Casino">
     <label for="date">Date</label>
     <input id="date" type="date">
+    <div id="fixwrap"><label class="chk"><input type="checkbox" id="fixed"> Charge fixe (revient chaque mois)</label></div>
     <p id="err" role="alert"></p>
     <button class="add" id="add">Enregistrer</button>
   </section>
@@ -110,6 +119,9 @@ li>span{font-weight:800;font-variant-numeric:tabular-nums}
   </div>
   <section class="card" id="budgets"></section>
   <section class="card" id="rule" hidden></section>
+
+  <h2>Charges fixes</h2>
+  <section class="card" id="fixedlist"></section>
 
   <h2>Mouvements du mois</h2>
   <ul id="list"></ul>
@@ -131,6 +143,7 @@ var S = { tx: [], budgets: {} }, type = "out", cur = new Date();
 cur.setDate(1);
 try { var raw = localStorage.getItem("budget-xpf"); if (raw) S = JSON.parse(raw); } catch (e) {}
 if (!S.mode) S.mode = "caps";
+if (!S.fixed) S.fixed = [];
 function save() { try { localStorage.setItem("budget-xpf", JSON.stringify(S)); } catch (e) {} }
 function $(id) { return document.getElementById(id); }
 var nf = new Intl.NumberFormat("fr-FR");
@@ -155,6 +168,12 @@ function render() {
   $("inc").textContent = f(inc);
   $("exp").textContent = f(exp);
   $("sav").textContent = f(sav);
+  var tot = 0;
+  $("fixedlist").innerHTML = S.fixed.length ? S.fixed.map(function (c) {
+    tot += c.amt;
+    return '<div class="fx"><div><b>' + esc(c.note || c.cat) + '</b><small>' + c.cat + '</small></div><span>' + f(c.amt) + '</span><button class="mini" data-fx="' + c.id + '">Retirer</button></div>';
+  }).join("") + '<p class="hint">Total par mois : ' + f(tot) + '. Elles reviennent à chaque nouveau mois, dès que vous saisissez votre revenu.</p>'
+    : '<p class="hint">Aucune charge fixe pour l’instant. Cochez « Charge fixe » en ajoutant une dépense (loyer, crédit, abonnement…) : elle reviendra automatiquement chaque mois.</p>';
   $("m-caps").setAttribute("aria-pressed", S.mode === "caps");
   $("m-rule").setAttribute("aria-pressed", S.mode === "rule");
   $("budgets").hidden = S.mode !== "caps";
@@ -172,7 +191,7 @@ function render() {
 
   $("list").innerHTML = m.length ? m.map(function (t) {
     var d = new Date(t.date + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
-    return '<li><div><b>' + esc(t.note || t.cat || "Revenu") + "</b><small>" + d + (t.cat ? " – " + t.cat : "") + "</small></div>" +
+    return '<li><div><b>' + esc(t.note || t.cat || "Revenu") + "</b><small>" + d + (t.cat ? " – " + t.cat : "") + (t.fixed ? " – fixe" : "") + "</small></div>" +
       '<span class="' + (t.cat === "Épargne" ? "in" : t.type) + '">' + (t.type === "in" ? "+" : "−") + f(t.amt) + "</span>" +
       '<button class="del" data-id="' + t.id + '" aria-label="Supprimer">✕</button></li>';
   }).join("") : '<li class="empty">Aucun mouvement ce mois-ci. Ajoutez une dépense ou un revenu ci-dessus.</li>';
@@ -188,12 +207,12 @@ function renderRule(m, inc) {
   m.forEach(function (t) {
     if (t.type !== "out") return;
     if (t.cat === "Épargne") sav += t.amt;
-    else if (NEEDS.indexOf(t.cat) > -1) needs += t.amt;
+    else if (t.fixed || NEEDS.indexOf(t.cat) > -1) needs += t.amt;
     else wants += t.amt;
   });
   var left = inc - needs - wants - sav;
   var rows = [
-    { n: "Besoins", d: "Logement, Courses, Transport, Santé", t: inc * 0.5, v: needs },
+    { n: "Besoins", d: "Logement, Courses, Transport, Santé, charges fixes", t: inc * 0.5, v: needs },
     { n: "Envies", d: "Loisirs, Autres", t: inc * 0.3, v: wants },
     { n: "Épargne", d: "mis de côté ce mois-ci", t: inc * 0.2, v: sav, save: true }
   ];
@@ -215,11 +234,19 @@ function setType(t) {
   $("t-out").setAttribute("aria-pressed", t === "out");
   $("t-in").setAttribute("aria-pressed", t === "in");
   $("catwrap").style.display = t === "out" ? "block" : "none";
+  $("fixwrap").style.display = t === "out" ? "block" : "none";
 }
 $("t-out").onclick = function () { setType("out"); };
 $("t-in").onclick = function () { setType("in"); };
 $("m-caps").onclick = function () { S.mode = "caps"; save(); render(); };
 $("m-rule").onclick = function () { S.mode = "rule"; save(); render(); };
+$("fixedlist").onclick = function (e) {
+  var id = e.target.getAttribute("data-fx");
+  if (!id) return;
+  if (!confirm("Retirer cette charge fixe des mois suivants ? Les mois déjà saisis ne changent pas.")) return;
+  S.fixed = S.fixed.filter(function (c) { return String(c.id) !== id; });
+  save(); render();
+};
 $("rule").onclick = function (e) {
   if (e.target.id !== "fill-sav") return;
   var amt = parseInt(e.target.getAttribute("data-amt"), 10);
@@ -237,13 +264,26 @@ $("add").onclick = function () {
   if (!$("date").value) { $("err").textContent = "Choisissez une date."; return; }
   $("err").textContent = "";
   var id = Date.now();
-  S.tx.push({ id: id, type: type, amt: amt, cat: type === "out" ? $("cat").value : "", note: $("note").value.trim(), date: $("date").value });
+  var dt = $("date").value, mk = dt.slice(0, 7);
+  var firstIncome = type === "in" && !S.tx.some(function (t) { return t.type === "in" && t.date.indexOf(mk) === 0; });
+  var tx = { id: id, type: type, amt: amt, cat: type === "out" ? $("cat").value : "", note: $("note").value.trim(), date: dt };
+  if (type === "out" && $("fixed").checked && tx.cat !== "Épargne") {
+    tx.fixed = true; tx.fix = id;
+    S.fixed.push({ id: id, amt: amt, cat: tx.cat, note: tx.note });
+  }
+  S.tx.push(tx);
+  if (firstIncome) {
+    S.fixed.forEach(function (c, i) {
+      var dejaLa = S.tx.some(function (t) { return t.fix === c.id && t.date.indexOf(mk) === 0; });
+      if (!dejaLa) S.tx.push({ id: id + 2 + i, type: "out", amt: c.amt, cat: c.cat, note: c.note, date: dt, fixed: true, fix: c.id, src: id });
+    });
+  }
   if (type === "in" && S.mode === "rule") {
     var part = Math.round(amt * 0.2);
     if (part > 0) S.tx.push({ id: id + 1, type: "out", amt: part, cat: "Épargne", note: "Épargne automatique (20 %)", date: $("date").value, src: id });
   }
   var d = new Date($("date").value + "T12:00"); d.setDate(1); cur = d;
-  $("amt").value = ""; $("note").value = "";
+  $("amt").value = ""; $("note").value = ""; $("fixed").checked = false;
   save(); render();
 };
 
@@ -280,7 +320,7 @@ $("imp-file").onchange = function (e) {
       var d = JSON.parse(r.result);
       if (!d || !Array.isArray(d.tx)) throw new Error("format");
       if (!confirm("Remplacer les données actuelles par ce fichier (" + d.tx.length + " mouvements) ?")) return;
-      S = { tx: d.tx, budgets: d.budgets || {}, mode: d.mode || "caps" };
+      S = { tx: d.tx, budgets: d.budgets || {}, mode: d.mode || "caps", fixed: d.fixed || [] };
       save(); render();
       $("bk-msg").textContent = "Données importées.";
     } catch (err) {
