@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Budget XPF</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0B2B36">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#E8F2F0;--surface:#fff;--ink:#0B2B36;--muted:#5B7780;--line:#CFE0DD;--in:#0E7C86;--out:#D2491F;--accent:#0B2B36;--accent-ink:#fff;--bar:#CFE6E2;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#08171C;--surface:#102830;--ink:#E6F2F0;--muted:#8FB0B8;--line:#1F3E47;--in:#4FD1C5;--out:#FF8A65;--accent:#4FD1C5;--accent-ink:#08171C;--bar:#1F4A52;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#08171C;--surface:#102830;--ink:#E6F2F0;--muted:#8FB0B8;--line:#1F3E47;--in:#4FD1C5;--out:#FF8A65;--accent:#4FD1C5;--accent-ink:#08171C;--bar:#1F4A52;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:1.15rem;font-weight:800;margin:4px 0 12px;letter-spacing:-.01em}
+h2{font-size:1rem;font-weight:800;margin:28px 0 10px}
+.mnav{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
+.mnav span{font-weight:600;text-transform:capitalize}
+.mnav button{width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--ink);font-size:1.4rem;cursor:pointer}
+.bal{margin-top:14px;background:var(--accent);color:var(--accent-ink);border-radius:20px;padding:20px}
+.bal p{margin:0}
+.lbl{opacity:.75;font-size:.9rem}
+.big{font-size:2.5rem;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15;margin:2px 0 14px!important}
+.big.out{color:#FFB199}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid rgba(255,255,255,.25);padding-top:12px}
+.two span{display:block;opacity:.75;font-size:.85rem}
+.two b{font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.seg button{padding:10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--in);outline-offset:2px}
+.add{width:100%;margin-top:14px;padding:13px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:800;cursor:pointer}
+#err{color:var(--out);font-size:.9rem;min-height:1.3em;margin:8px 0 0}
+.cat{padding:12px 0;border-bottom:1px solid var(--line)}
+.cat:last-child{border:0}
+.row{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.amt{font-variant-numeric:tabular-nums;font-weight:400;color:var(--muted)}
+.bar{height:8px;background:var(--bar);border-radius:4px;margin:8px 0;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--in);border-radius:4px}
+.bar i.over{background:var(--out)}
+.lim{margin-top:6px;padding:8px 10px;font-size:.9rem}
+[hidden]{display:none!important}
+.hint{color:var(--muted);font-size:.9rem;margin:0 0 6px}
+small.hint{display:block;margin:0}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+li>div{flex:1;min-width:0}
+li b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li small{color:var(--muted)}
+li>span{font-weight:800;font-variant-numeric:tabular-nums}
+.in{color:var(--in)}.out{color:var(--out)}
+.del{border:0;background:transparent;color:var(--muted);font-size:1rem;padding:8px;cursor:pointer}
+.empty{display:block;color:var(--muted);border:0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Budget en francs pacifique</h1>
+  <div class="mnav">
+    <button id="prev" aria-label="Mois précédent">‹</button>
+    <span id="mlabel"></span>
+    <button id="next" aria-label="Mois suivant">›</button>
+  </div>
+
+  <section class="bal">
+    <p class="lbl">Reste ce mois-ci</p>
+    <p id="bal" class="big"></p>
+    <div class="two">
+      <div><span>Revenus</span><b id="inc"></b></div>
+      <div><span>Dépenses</span><b id="exp"></b></div>
+    </div>
+  </section>
+
+  <h2>Ajouter un mouvement</h2>
+  <section class="card">
+    <div class="seg">
+      <button id="t-out" aria-pressed="true">Dépense</button>
+      <button id="t-in" aria-pressed="false">Revenu</button>
+    </div>
+    <label for="amt">Montant en F CFP (XPF)</label>
+    <input id="amt" inputmode="numeric" placeholder="Ex. 4 500">
+    <div id="catwrap">
+      <label for="cat">Catégorie</label>
+      <select id="cat"></select>
+    </div>
+    <label for="note">Description (facultatif)</label>
+    <input id="note" maxlength="60" placeholder="Ex. Courses au Casino">
+    <label for="date">Date</label>
+    <input id="date" type="date">
+    <p id="err" role="alert"></p>
+    <button class="add" id="add">Enregistrer</button>
+  </section>
+
+  <h2>Méthode de suivi</h2>
+  <div class="seg">
+    <button id="m-caps" aria-pressed="true">Mes plafonds</button>
+    <button id="m-rule" aria-pressed="false">Règle 50/30/20</button>
+  </div>
+  <section class="card" id="budgets"></section>
+  <section class="card" id="rule" hidden></section>
+
+  <h2>Mouvements du mois</h2>
+  <ul id="list"></ul>
+  <h2>Sauvegarde</h2>
+  <section class="card">
+    <p class="hint">Vos données restent sur ce téléphone. Exportez-les de temps en temps pour ne rien perdre.</p>
+    <div class="seg">
+      <button id="exp-btn">Exporter</button>
+      <button id="imp-btn">Importer</button>
+    </div>
+    <input id="imp-file" type="file" accept=".json,application/json" hidden>
+    <p id="bk-msg" class="hint" role="status"></p>
+  </section>
+</main>
+
+<script>
+var CATS = ["Logement", "Courses", "Transport", "Loisirs", "Santé", "Autres"];
+var S = { tx: [], budgets: {} }, type = "out", cur = new Date();
+cur.setDate(1);
+try { var raw = localStorage.getItem("budget-xpf"); if (raw) S = JSON.parse(raw); } catch (e) {}
+if (!S.mode) S.mode = "caps";
+function save() { try { localStorage.setItem("budget-xpf", JSON.stringify(S)); } catch (e) {} }
+function $(id) { return document.getElementById(id); }
+var nf = new Intl.NumberFormat("fr-FR");
+function f(n) { return nf.format(Math.round(n)) + "\u00a0F"; }
+function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function key(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+function todayStr() { var d = new Date(); return key(d) + "-" + String(d.getDate()).padStart(2, "0"); }
+function num(v) { return parseInt(String(v).replace(/[\s\u00a0\u202f]/g, ""), 10); }
+
+$("cat").innerHTML = CATS.map(function (c) { return "<option>" + c + "</option>"; }).join("");
+$("date").value = todayStr();
+
+function render() {
+  var k = key(cur);
+  $("mlabel").textContent = cur.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  var m = S.tx.filter(function (t) { return t.date.indexOf(k) === 0; })
+    .sort(function (a, b) { return b.date.localeCompare(a.date) || b.id - a.id; });
+  var inc = 0, exp = 0;
+  m.forEach(function (t) { if (t.type === "in") inc += t.amt; else exp += t.amt; });
+  $("bal").textContent = f(inc - exp);
+  $("bal").className = "big" + (inc - exp < 0 ? " out" : "");
+  $("inc").textContent = f(inc);
+  $("exp").textContent = f(exp);
+  $("m-caps").setAttribute("aria-pressed", S.mode === "caps");
+  $("m-rule").setAttribute("aria-pressed", S.mode === "rule");
+  $("budgets").hidden = S.mode !== "caps";
+  $("rule").hidden = S.mode !== "rule";
+  if (S.mode === "rule") renderRule(m, inc, exp);
+
+  $("budgets").innerHTML = CATS.map(function (c) {
+    var sp = 0;
+    m.forEach(function (t) { if (t.type === "out" && t.cat === c) sp += t.amt; });
+    var b = S.budgets[c] || 0, p = b ? Math.min(100, sp / b * 100) : 0;
+    return '<div class="cat"><div class="row"><span>' + c + '</span><span class="amt">' + f(sp) + (b ? " / " + f(b) : "") + "</span></div>" +
+      (b ? '<div class="bar"><i class="' + (sp > b ? "over" : "") + '" style="width:' + p + '%"></i></div>' : "") +
+      '<input class="lim" data-c="' + c + '" inputmode="numeric" placeholder="Fixer un plafond mensuel" value="' + (b || "") + '" aria-label="Plafond ' + c + '"></div>';
+  }).join("");
+
+  $("list").innerHTML = m.length ? m.map(function (t) {
+    var d = new Date(t.date + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+    return '<li><div><b>' + esc(t.note || t.cat || "Revenu") + "</b><small>" + d + (t.cat ? " – " + t.cat : "") + "</small></div>" +
+      '<span class="' + t.type + '">' + (t.type === "in" ? "+" : "−") + f(t.amt) + "</span>" +
+      '<button class="del" data-id="' + t.id + '" aria-label="Supprimer">✕</button></li>';
+  }).join("") : '<li class="empty">Aucun mouvement ce mois-ci. Ajoutez une dépense ou un revenu ci-dessus.</li>';
+}
+
+var NEEDS = ["Logement", "Courses", "Transport", "Santé"];
+function renderRule(m, inc, exp) {
+  if (inc <= 0) {
+    $("rule").innerHTML = '<p class="hint">Ajoutez d’abord un revenu pour ce mois (salaire, allocation…). La règle 50/30/20 répartit vos revenus : 50 % pour les besoins, 30 % pour les envies, 20 % pour l’épargne.</p>';
+    return;
+  }
+  var needs = 0, wants = 0;
+  m.forEach(function (t) { if (t.type === "out") { if (NEEDS.indexOf(t.cat) > -1) needs += t.amt; else wants += t.amt; } });
+  var left = inc - exp;
+  var rows = [
+    { n: "Besoins", d: "Logement, Courses, Transport, Santé", t: inc * 0.5, v: needs, spend: true },
+    { n: "Envies", d: "Loisirs, Autres", t: inc * 0.3, v: wants, spend: true },
+    { n: "Épargne", d: "ce qu’il vous reste en fin de mois", t: inc * 0.2, v: Math.max(0, left), spend: false }
+  ];
+  $("rule").innerHTML = '<p class="hint">Sur ' + f(inc) + ' de revenus ce mois-ci :</p>' + rows.map(function (r) {
+    var p = Math.min(100, r.v / r.t * 100);
+    var bad = r.spend && r.v > r.t;
+    var msg;
+    if (r.spend) msg = bad ? "dépassé de " + f(r.v - r.t) : "il reste " + f(r.t - r.v);
+    else if (left < 0) msg = "dépenses supérieures aux revenus de " + f(-left);
+    else msg = r.v >= r.t ? "objectif atteint" : "encore " + f(r.t - r.v) + " à mettre de côté";
+    return '<div class="cat"><div class="row"><span>' + r.n + '</span><span class="amt">' + f(r.v) + " / " + f(r.t) + '</span></div><div class="bar"><i class="' + (bad ? "over" : "") + '" style="width:' + p + '%"></i></div><small class="hint">' + r.d + " – " + msg + "</small></div>";
+  }).join("");
+}
+
+function setType(t) {
+  type = t;
+  $("t-out").setAttribute("aria-pressed", t === "out");
+  $("t-in").setAttribute("aria-pressed", t === "in");
+  $("catwrap").style.display = t === "out" ? "block" : "none";
+}
+$("t-out").onclick = function () { setType("out"); };
+$("t-in").onclick = function () { setType("in"); };
+$("m-caps").onclick = function () { S.mode = "caps"; save(); render(); };
+$("m-rule").onclick = function () { S.mode = "rule"; save(); render(); };
+$("prev").onclick = function () { cur.setMonth(cur.getMonth() - 1); render(); };
+$("next").onclick = function () { cur.setMonth(cur.getMonth() + 1); render(); };
+
+$("add").onclick = function () {
+  var amt = num($("amt").value);
+  if (!(amt > 0)) { $("err").textContent = "Saisissez un montant en francs, supérieur à 0."; return; }
+  if (!$("date").value) { $("err").textContent = "Choisissez une date."; return; }
+  $("err").textContent = "";
+  S.tx.push({ id: Date.now(), type: type, amt: amt, cat: type === "out" ? $("cat").value : "", note: $("note").value.trim(), date: $("date").value });
+  var d = new Date($("date").value + "T12:00"); d.setDate(1); cur = d;
+  $("amt").value = ""; $("note").value = "";
+  save(); render();
+};
+
+$("list").onclick = function (e) {
+  var id = e.target.getAttribute("data-id");
+  if (!id) return;
+  S.tx = S.tx.filter(function (t) { return String(t.id) !== id; });
+  save(); render();
+};
+
+$("budgets").onchange = function (e) {
+  var c = e.target.getAttribute("data-c");
+  if (!c) return;
+  var v = num(e.target.value);
+  if (v > 0) S.budgets[c] = v; else delete S.budgets[c];
+  save(); render();
+};
+
+$("exp-btn").onclick = function () {
+  var blob = new Blob([JSON.stringify(S)], { type: "application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "budget-xpf-" + todayStr() + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  $("bk-msg").textContent = "Fichier exporté : " + S.tx.length + " mouvement(s).";
+};
+$("imp-btn").onclick = function () { $("imp-file").click(); };
+$("imp-file").onchange = function (e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var r = new FileReader();
+  r.onload = function () {
+    try {
+      var d = JSON.parse(r.result);
+      if (!d || !Array.isArray(d.tx)) throw new Error("format");
+      if (!confirm("Remplacer les données actuelles par ce fichier (" + d.tx.length + " mouvements) ?")) return;
+      S = { tx: d.tx, budgets: d.budgets || {}, mode: d.mode || "caps" };
+      save(); render();
+      $("bk-msg").textContent = "Données importées.";
+    } catch (err) {
+      $("bk-msg").textContent = "Ce fichier n’est pas une sauvegarde valide.";
+    }
+    e.target.value = "";
+  };
+  r.readAsText(file);
+};
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+}
+
+render();
+</script>
+</body>
+</html>

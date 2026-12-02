@@ -1,0 +1,15 @@
+{
+  "name": "Budget en francs pacifique",
+  "short_name": "Budget XPF",
+  "description": "Suivi de budget en F CFP (XPF), avec règle 50/30/20 en option.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#E8F2F0",
+  "theme_color": "#0B2B36",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
